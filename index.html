@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F1A14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Inspector" />
+  <title>Depósito Inspector</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0F1A14;
+      --bg2:       #141F17;
+      --bg3:       #1A2A1E;
+      --border:    #1E2E22;
+      --border2:   #2A3A2E;
+      --text:      #E8EDE6;
+      --text2:     #8AA090;
+      --text3:     #4A6050;
+      --green:     #C8E06B;
+      --red:       #E05C3A;
+      --yellow:    #F0C040;
+      --green-bg:  #1A2A12;
+      --red-bg:    #2A1208;
+      --yellow-bg: #2A2008;
+      --mono:      'IBM Plex Mono', monospace;
+      --sans:      'Inter', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ── LAYOUT ── */
+    #app {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+
+    .logo {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.04em;
+    }
+
+    .logo span {
+      color: var(--text3);
+      font-weight: 400;
+    }
+
+    .api-btn {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text3);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .api-btn:hover { color: var(--text); border-color: var(--text3); }
+    .api-btn.configured { color: var(--green); border-color: var(--green); }
+
+    main { flex: 1; padding: 20px; max-width: 640px; margin: 0 auto; width: 100%; }
+
+    /* ── PANTALLA API KEY ── */
+    #screen-apikey {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100dvh - 60px);
+      text-align: center;
+      gap: 20px;
+      padding: 40px 20px;
+    }
+
+    .setup-icon {
+      font-size: 48px;
+      opacity: 0.5;
+    }
+
+    .setup-title {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.05em;
+    }
+
+    .setup-desc {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.6;
+      max-width: 320px;
+    }
+
+    .setup-desc a {
+      color: var(--green);
+      text-decoration: none;
+    }
+
+    .input-group {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text3);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: left;
+    }
+
+    input[type="password"], input[type="text"] {
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 12px 14px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus { border-color: var(--green); }
+    input::placeholder { color: var(--text3); }
+
+    .btn-primary {
+      background: var(--green);
+      color: var(--bg);
+      border: none;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 14px 28px;
+      cursor: pointer;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: background 0.15s, transform 0.1s;
+      width: 100%;
+    }
+    .btn-primary:hover:not(:disabled) { background: #D8F07B; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── PANTALLA PRINCIPAL ── */
+    #screen-main { display: flex; flex-direction: column; gap: 20px; padding-top: 8px; }
+
+    /* ── ZONA DE CAPTURA ── */
+    .capture-zone {
+      border: 2px dashed var(--border2);
+      background: var(--bg2);
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .capture-zone:hover { border-color: var(--green); }
+    .capture-zone.has-image { border-style: solid; border-color: var(--border); }
+
+    .capture-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 40px 20px;
+      pointer-events: none;
+    }
+
+    .capture-icon {
+      font-size: 40px;
+      opacity: 0.35;
+    }
+
+    .capture-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text2);
+      letter-spacing: 0.03em;
+    }
+
+    .capture-hint {
+      font-size: 11px;
+      color: var(--text3);
+    }
+
+    .capture-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-capture {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      color: var(--text2);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-capture:hover { color: var(--text); border-color: var(--text3); }
+
+    #preview-img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-bar {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(15, 26, 20, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+    }
+
+    .preview-bar-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text3);
+      letter-spacing: 0.08em;
+    }
+
+    .btn-change {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text3);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 4px 10px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: all 0.15s;
+    }
+    .btn-change:hover { color: var(--text); }
+
+    /* ── BOTÓN ANALIZAR ── */
+    #btn-analizar {
+      display: none;
+    }
+    #btn-analizar.visible { display: block; }
+
+    /* ── ESTADO CARGANDO ── */
+    #loading-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 28px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+    }
+    #loading-state.visible { display: flex; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    .loading-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text3);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    /* ── ERROR ── */
+    .error-box {
+      background: var(--red-bg);
+      border: 1px solid var(--red);
+      padding: 12px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--red);
+      display: none;
+    }
+    .error-box.visible { display: block; }
+
+    /* ── INFORME ── */
+    #informe { display: none; }
+    #informe.visible { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.35s ease forwards; }
+
+    .informe-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .informe-resumen {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .puntaje-block {
+      text-align: center;
+      min-width: 64px;
+    }
+
+    .puntaje-num {
+      font-family: var(--mono);
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .puntaje-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--text3);
+      letter-spacing: 0.12em;
+      margin-top: 4px;
+    }
+
+    /* ── SECCIÓN LABEL ── */
+    .section-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: var(--text3);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    /* ── CRÍTICOS ── */
+    .criticos-section { margin-bottom: 20px; }
+
+    .critico-item {
+      padding: 10px 14px;
+      border-left: 3px solid var(--red);
+      background: var(--red-bg);
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: #F08070;
+      line-height: 1.5;
+    }
+
+    /* ── CATEGORÍAS ── */
+    .categorias-section { margin-bottom: 20px; }
+
+    .categoria-list {
+      border: 1px solid var(--border);
+    }
+
+    .categoria-row {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .categoria-row:last-child { border-bottom: none; }
+
+    .categoria-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .categoria-nombre {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .estado-tag {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 3px 7px;
+      white-space: nowrap;
+    }
+
+    .estado-CUMPLE      { color: var(--green);  background: var(--green-bg); }
+    .estado-INCUMPLE    { color: var(--red);    background: var(--red-bg); }
+    .estado-OBSERVACION { color: var(--yellow); background: var(--yellow-bg); }
+    .estado-NO_VISIBLE  { color: var(--text3);  background: var(--bg3); }
+
+    .categoria-hallazgo {
+      font-size: 12px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    .categoria-accion {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--bg3);
+      border-left: 2px solid var(--green);
+      font-size: 11px;
+      color: #90A888;
+      line-height: 1.5;
+    }
+
+    /* ── PRIORIDADES ── */
+    .prioridades-section { margin-bottom: 28px; }
+
+    .prioridad-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 14px;
+      background: var(--bg2);
+      border-left: 3px solid var(--green);
+      margin-bottom: 6px;
+    }
+
+    .prioridad-num {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--green);
+      min-width: 16px;
+      margin-top: 1px;
+    }
+
+    .prioridad-texto {
+      font-size: 12px;
+      color: #A0C888;
+      line-height: 1.5;
+    }
+
+    /* ── BTN NUEVA INSPECCIÓN ── */
+    .btn-nueva {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text3);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 12px;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      width: 100%;
+      transition: all 0.15s;
+      margin-bottom: 40px;
+    }
+    .btn-nueva:hover { color: var(--text); border-color: var(--text3); }
+
+    /* ── MODAL API KEY ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.visible { display: flex; }
+
+    .modal {
+      background: var(--bg2);
+      border-top: 1px solid var(--border2);
+      padding: 24px 20px 40px;
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.05em;
+    }
+
+    .modal-desc {
+      font-size: 12px;
+      color: var(--text2);
+      line-height: 1.6;
+    }
+
+    .modal-desc a { color: var(--green); }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-cancel {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text3);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 12px 20px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: all 0.15s;
+    }
+    .btn-cancel:hover { color: var(--text); }
+
+    /* ── INPUT FILE HIDDEN ── */
+    #file-camera, #file-galeria { display: none; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border2); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="logo">DEPÓSITO<span>/</span>INSPECTOR</div>
+    <button class="api-btn" id="btn-api-header" onclick="abrirModalApi()">API KEY</button>
+  </header>
+
+  <!-- PANTALLA: configurar API key -->
+  <div id="screen-apikey">
+    <div class="setup-icon">🔑</div>
+    <div class="setup-title">CONFIGURACIÓN INICIAL</div>
+    <p class="setup-desc">
+      Para analizar imágenes necesitás una API key de Anthropic.<br><br>
+      Conseguila gratis en <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+    </p>
+    <div class="input-group">
+      <div class="input-label">API Key de Anthropic</div>
+      <input type="password" id="apikey-input-setup" placeholder="sk-ant-..." autocomplete="off" />
+      <button class="btn-primary" onclick="guardarApiKey()">Guardar y continuar</button>
+    </div>
+    <p class="setup-desc" style="font-size:11px; color: var(--text3);">
+      La key se guarda solo en este dispositivo (localStorage). No se envía a ningún servidor propio.
+    </p>
+  </div>
+
+  <!-- PANTALLA: app principal -->
+  <main id="screen-main" style="display:none">
+
+    <!-- Zona de captura -->
+    <div class="capture-zone" id="capture-zone" onclick="triggerCaptura()">
+      <div class="capture-placeholder" id="capture-placeholder">
+        <div class="capture-icon">📷</div>
+        <div class="capture-title">Fotografiá el depósito</div>
+        <div class="capture-hint">Tocá para abrir la cámara o seleccionar una foto</div>
+        <div class="capture-buttons">
+          <button class="btn-capture" onclick="event.stopPropagation(); abrirCamara()">
+            📷 Cámara
+          </button>
+          <button class="btn-capture" onclick="event.stopPropagation(); abrirGaleria()">
+            🖼 Galería
+          </button>
+        </div>
+      </div>
+      <img id="preview-img" style="display:none" alt="Vista previa" />
+      <div class="preview-bar" id="preview-bar" style="display:none">
+        <span class="preview-bar-label">IMAGEN LISTA</span>
+        <button class="btn-change" onclick="event.stopPropagation(); resetCaptura()">✕ Cambiar</button>
+      </div>
+    </div>
+
+    <!-- Inputs ocultos -->
+    <input type="file" id="file-camera"  accept="image/*" capture="environment" onchange="onFileSelected(this)" />
+    <input type="file" id="file-galeria" accept="image/*" onchange="onFileSelected(this)" />
+
+    <!-- Error -->
+    <div class="error-box" id="error-box"></div>
+
+    <!-- Botón analizar -->
+    <button class="btn-primary" id="btn-analizar" onclick="analizar()">
+      ▶ Iniciar inspección
+    </button>
+
+    <!-- Loading -->
+    <div id="loading-state">
+      <div class="spinner"></div>
+      <div class="loading-label">Evaluando criterios bromatológicos…</div>
+    </div>
+
+    <!-- Informe -->
+    <div id="informe">
+
+      <div class="informe-header fade-up">
+        <div class="informe-resumen" id="informe-resumen"></div>
+        <div class="puntaje-block">
+          <div class="puntaje-num" id="puntaje-num"></div>
+          <div class="puntaje-label">PUNTAJE /100</div>
+        </div>
+      </div>
+
+      <!-- Críticos -->
+      <div class="criticos-section fade-up" id="criticos-section" style="display:none">
+        <div class="section-label" style="color: var(--red)">⚠ Infracciones críticas</div>
+        <div id="criticos-list"></div>
+      </div>
+
+      <!-- Categorías -->
+      <div class="categorias-section fade-up">
+        <div class="section-label">Evaluación por categoría</div>
+        <div class="categoria-list" id="categorias-list"></div>
+      </div>
+
+      <!-- Prioridades -->
+      <div class="prioridades-section fade-up" id="prioridades-section" style="display:none">
+        <div class="section-label">Acciones prioritarias</div>
+        <div id="prioridades-list"></div>
+      </div>
+
+      <button class="btn-nueva" onclick="nuevaInspeccion()">↺ Nueva inspección</button>
+
+    </div>
+
+  </main>
+
+</div>
+
+<!-- Modal API key -->
+<div class="modal-overlay" id="modal-api">
+  <div class="modal">
+    <div class="modal-title">CAMBIAR API KEY</div>
+    <p class="modal-desc">
+      Ingresá tu API key de Anthropic.<br>
+      Conseguila en <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+    </p>
+    <div class="input-group">
+      <div class="input-label">Nueva API Key</div>
+      <input type="password" id="apikey-input-modal" placeholder="sk-ant-..." autocomplete="off" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrarModalApi()">Cancelar</button>
+      <button class="btn-primary" style="flex:1" onclick="guardarApiKeyModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── KNOWLEDGE BASE ──────────────────────────────────────────────────────────
+const KNOWLEDGE_BASE = `Eres un inspector bromatológico especializado en depósitos de alimentos para establecimientos gastronómicos en Argentina, bajo jurisdicción de la Municipalidad de San Carlos de Bariloche, Río Negro.
+
+Tu base normativa es:
+- Código Alimentario Argentino (Ley 18.284): condiciones de almacenamiento, temperaturas y separación de productos.
+- Resolución Mercosur 80/96: materiales de superficies, prevención de contaminación cruzada.
+- Ley Provincial Río Negro 3971: manipulación de alimentos, indumentaria, carnet habilitante.
+- Ordenanzas Municipales de Bariloche: separación mínima de 15cm de piso y pared, prohibición de madera, paredes lavables, mosquiteros en aberturas.
+- BPM (Buenas Prácticas de Manufactura) y POES como referencia complementaria.
+
+CRITERIOS POR CATEGORÍA:
+1. INFRAESTRUCTURA: pisos lisos sin grietas, paredes lavables (azulejadas o pintura epoxi) sin humedad, cielorrasos limpios, luminarias con protectores plásticos, ventanas con mosquiteros. MAL: madera expuesta, grietas, humedad, luces sin protector, chapas sin revestir.
+2. ESTANTERÍAS: acero inoxidable, chapa galvanizada o plástico. Productos a mínimo 15cm del piso y separados de paredes. Pasillos despejados. MAL: madera, productos en el piso, pasillos obstruidos.
+3. TEMPERATURA Y FRÍO: heladeras 0°C-5°C, freezers -18°C o menos. Termómetros visibles en cada equipo. Sin sobrecarga que bloquee la circulación de aire. MAL: sin termómetros, equipos sobrecargados, escarcha excesiva, suciedad en tapas.
+4. ROTACIÓN FIFO/FEFO: etiquetas con fecha visible, productos próximos a vencer al frente. Alimentos fraccionados en tuppers rotulados con nombre, lote y vencimiento. MAL: productos vencidos, sin rotulación, productos nuevos bloqueando viejos.
+5. SEPARACIÓN DE PRODUCTOS: crudos en estantes bajos, cocidos arriba. Químicos y productos de limpieza en armario separado exclusivo. Sin TACC en recipientes herméticos separados. MAL: crudos sobre cocidos, lavandina junto a alimentos, alérgenos sin separar, no alimentarios junto a alimentos.
+6. HIGIENE Y LIMPIEZA: superficies sin grasa, polvo ni residuos. Basureros con tapa y bolsa, alejados de alimentos. Cajas de cartón secas y en buen estado. MAL: pisos pegajosos o manchados, basureros sin tapa, cajas húmedas o rotas.
+7. CONTROL DE PLAGAS: sin insectos, roedores ni heces. Mosquiteros sanos en aberturas, puertas con burletes o cortinas sanitarias. MAL: moscas, heces, envases roídos, aberturas sin protección.
+8. HIGIENE DEL PERSONAL: uniforme limpio y exclusivo, cofia que cubre todo el cabello, calzado cerrado, sin joyas ni relojes. MAL: ropa de calle, cabello suelto, joyas, comiendo dentro del área.
+9. DOCUMENTACIÓN: planillas de temperatura firmadas en cada equipo de frío, registros de limpieza POES, certificado de fumigación visible. MAL: equipos sin planillas, planillas vacías por días, sin certificados visibles.
+10. SEGURIDAD Y ACCESOS: pasillos despejados al 100%, señalización de acceso restringido, flujo ordenado sin cruzamiento entre residuos y alimentos. MAL: pasillos obstruidos, sin señalización, personas no autorizadas.
+
+INFRACCIONES CRÍTICAS (causal de clausura o decomiso inmediato):
+- Cadena de frío cortada (heladera >5°C, freezer >-18°C por tiempo prolongado)
+- Contaminación cruzada directa (crudos sobre cocidos, químicos junto a alimentos)
+- Presencia de plagas activas (roedores, insectos, heces visibles)
+- Alimentos vencidos o sin fecha de aptitud en uso
+- Productos almacenados directamente en el piso sin tarimas
+
+INSTRUCCIÓN DE RESPUESTA:
+Respondé ÚNICAMENTE con un objeto JSON válido y nada más. Sin markdown, sin explicaciones fuera del JSON.
+
+Estructura exacta:
+{
+  "resumen": "Una oración concisa del estado general",
+  "puntaje": número entre 0 y 100,
+  "categorias": [
+    {
+      "nombre": "nombre de la categoría",
+      "estado": "CUMPLE" | "INCUMPLE" | "OBSERVACION" | "NO_VISIBLE",
+      "hallazgo": "descripción objetiva de lo observado",
+      "accion": "instrucción concreta de corrección o null si estado es CUMPLE o NO_VISIBLE"
+    }
+  ],
+  "criticos": ["array de infracciones críticas detectadas, vacío si no hay"],
+  "prioridades": ["las 3 acciones más urgentes en orden de prioridad"]
+}
+
+Evaluá siempre las 10 categorías. Si algo no es visible, usá NO_VISIBLE.`;
+
+// ── ESTADO ──────────────────────────────────────────────────────────────────
+let imagenBase64 = null;
+let imagenTipo   = null;
+
+// ── API KEY ──────────────────────────────────────────────────────────────────
+function getApiKey() { return localStorage.getItem('di_apikey') || ''; }
+
+function guardarApiKey() {
+  const val = document.getElementById('apikey-input-setup').value.trim();
+  if (!val.startsWith('sk-ant-')) { alert('La key debe empezar con sk-ant-'); return; }
+  localStorage.setItem('di_apikey', val);
+  iniciarApp();
+}
+
+function guardarApiKeyModal() {
+  const val = document.getElementById('apikey-input-modal').value.trim();
+  if (!val.startsWith('sk-ant-')) { alert('La key debe empezar con sk-ant-'); return; }
+  localStorage.setItem('di_apikey', val);
+  cerrarModalApi();
+  actualizarHeaderApiBtn();
+}
+
+function abrirModalApi() {
+  document.getElementById('modal-api').classList.add('visible');
+  document.getElementById('apikey-input-modal').value = '';
+}
+
+function cerrarModalApi() {
+  document.getElementById('modal-api').classList.remove('visible');
+}
+
+function actualizarHeaderApiBtn() {
+  const btn = document.getElementById('btn-api-header');
+  if (getApiKey()) {
+    btn.textContent = '✓ API KEY';
+    btn.classList.add('configured');
+  } else {
+    btn.textContent = 'API KEY';
+    btn.classList.remove('configured');
+  }
+}
+
+// ── INICIO ──────────────────────────────────────────────────────────────────
+function iniciarApp() {
+  document.getElementById('screen-apikey').style.display = 'none';
+  document.getElementById('screen-main').style.display   = 'flex';
+  document.getElementById('screen-main').style.flexDirection = 'column';
+  actualizarHeaderApiBtn();
+}
+
+window.addEventListener('load', () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  if (getApiKey()) {
+    iniciarApp();
+  }
+});
+
+// ── CAPTURA ──────────────────────────────────────────────────────────────────
+function triggerCaptura() {
+  if (imagenBase64) return;
+  abrirGaleria();
+}
+
+function abrirCamara() {
+  document.getElementById('file-camera').click();
+}
+
+function abrirGaleria() {
+  document.getElementById('file-galeria').click();
+}
+
+function onFileSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    mostrarError('Solo se aceptan imágenes (JPG, PNG, WEBP).');
+    return;
+  }
+  ocultarError();
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    imagenBase64  = dataUrl.split(',')[1];
+    imagenTipo    = file.type;
+
+    const img = document.getElementById('preview-img');
+    img.src = dataUrl;
+    img.style.display = 'block';
+
+    document.getElementById('capture-placeholder').style.display = 'none';
+    document.getElementById('preview-bar').style.display = 'flex';
+    document.getElementById('capture-zone').classList.add('has-image');
+
+    document.getElementById('btn-analizar').classList.add('visible');
+    document.getElementById('informe').classList.remove('visible');
+    document.getElementById('informe').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+
+function resetCaptura() {
+  imagenBase64 = null;
+  imagenTipo   = null;
+
+  document.getElementById('preview-img').style.display = 'none';
+  document.getElementById('preview-img').src = '';
+  document.getElementById('capture-placeholder').style.display = 'flex';
+  document.getElementById('preview-bar').style.display = 'none';
+  document.getElementById('capture-zone').classList.remove('has-image');
+  document.getElementById('btn-analizar').classList.remove('visible');
+  document.getElementById('informe').classList.remove('visible');
+  document.getElementById('informe').style.display = 'none';
+  ocultarError();
+}
+
+function nuevaInspeccion() {
+  resetCaptura();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── ANÁLISIS ──────────────────────────────────────────────────────────────────
+async function analizar() {
+  if (!imagenBase64) return;
+
+  const apiKey = getApiKey();
+  if (!apiKey) { abrirModalApi(); return; }
+
+  document.getElementById('btn-analizar').disabled = true;
+  document.getElementById('btn-analizar').textContent = 'Analizando…';
+  document.getElementById('loading-state').classList.add('visible');
+  document.getElementById('informe').classList.remove('visible');
+  document.getElementById('informe').style.display = 'none';
+  ocultarError();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-allow-cors': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1500,
+        system: KNOWLEDGE_BASE,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: imagenTipo, data: imagenBase64 } },
+            { type: 'text',  text: 'Analizá esta imagen del depósito y respondé con el JSON de inspección.' }
+          ]
+        }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `Error ${res.status}`);
+    }
+
+    const data   = await res.json();
+    const texto  = data.content?.find(b => b.type === 'text')?.text || '';
+    const limpio = texto.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(limpio);
+
+    renderInforme(parsed);
+
+  } catch (err) {
+    mostrarError(err.message.includes('401')
+      ? 'API key inválida. Tocá "API KEY" arriba para actualizarla.'
+      : 'No se pudo completar el análisis: ' + err.message
+    );
+  } finally {
+    document.getElementById('loading-state').classList.remove('visible');
+    document.getElementById('btn-analizar').disabled = false;
+    document.getElementById('btn-analizar').textContent = '↺ Re-analizar';
+  }
+}
+
+// ── RENDER ──────────────────────────────────────────────────────────────────
+function getPuntajeColor(p) {
+  if (p >= 80) return 'var(--green)';
+  if (p >= 50) return 'var(--yellow)';
+  return 'var(--red)';
+}
+
+const ESTADO_LABELS = {
+  CUMPLE:      '✓ CUMPLE',
+  INCUMPLE:    '✗ INCUMPLE',
+  OBSERVACION: '⚠ OBSERVACIÓN',
+  NO_VISIBLE:  '— NO VISIBLE'
+};
+
+function renderInforme(data) {
+  // Resumen y puntaje
+  document.getElementById('informe-resumen').textContent = data.resumen || '';
+  const pNum = document.getElementById('puntaje-num');
+  pNum.textContent = data.puntaje ?? '—';
+  pNum.style.color = getPuntajeColor(data.puntaje ?? 0);
+
+  // Críticos
+  const criticosSection = document.getElementById('criticos-section');
+  const criticosList    = document.getElementById('criticos-list');
+  criticosList.innerHTML = '';
+  if (data.criticos?.length) {
+    data.criticos.forEach(c => {
+      const div = document.createElement('div');
+      div.className = 'critico-item';
+      div.textContent = c;
+      criticosList.appendChild(div);
+    });
+    criticosSection.style.display = 'block';
+  } else {
+    criticosSection.style.display = 'none';
+  }
+
+  // Categorías
+  const catList = document.getElementById('categorias-list');
+  catList.innerHTML = '';
+  (data.categorias || []).forEach(cat => {
+    const estado = cat.estado || 'NO_VISIBLE';
+    const row = document.createElement('div');
+    row.className = 'categoria-row';
+    row.innerHTML = `
+      <div class="categoria-top">
+        <div class="categoria-nombre">${cat.nombre || ''}</div>
+        <span class="estado-tag estado-${estado}">${ESTADO_LABELS[estado] || estado}</span>
+      </div>
+      <div class="categoria-hallazgo">${cat.hallazgo || ''}</div>
+      ${cat.accion ? `<div class="categoria-accion">→ ${cat.accion}</div>` : ''}
+    `;
+    catList.appendChild(row);
+  });
+
+  // Prioridades
+  const priSection = document.getElementById('prioridades-section');
+  const priList    = document.getElementById('prioridades-list');
+  priList.innerHTML = '';
+  if (data.prioridades?.length) {
+    data.prioridades.forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'prioridad-item';
+      div.innerHTML = `<span class="prioridad-num">${i + 1}.</span><span class="prioridad-texto">${p}</span>`;
+      priList.appendChild(div);
+    });
+    priSection.style.display = 'block';
+  } else {
+    priSection.style.display = 'none';
+  }
+
+  // Mostrar
+  const informe = document.getElementById('informe');
+  informe.style.display = 'block';
+  informe.classList.add('visible');
+  setTimeout(() => {
+    informe.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+}
+
+// ── UTILIDADES ──────────────────────────────────────────────────────────────
+function mostrarError(msg) {
+  const box = document.getElementById('error-box');
+  box.textContent = msg;
+  box.classList.add('visible');
+}
+
+function ocultarError() {
+  document.getElementById('error-box').classList.remove('visible');
+}
+
+// Cerrar modal tocando fuera
+document.getElementById('modal-api').addEventListener('click', function(e) {
+  if (e.target === this) cerrarModalApi();
+});
+</script>
+</body>
+</html>
