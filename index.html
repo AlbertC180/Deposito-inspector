@@ -890,13 +890,11 @@ async function analizar() {
   ocultarError();
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch('https://depsito-inspector.alberto-bordon.workers.dev/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-allow-cors': 'true'
       },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
